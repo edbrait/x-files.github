@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clínica Sorriso Perfeito</title>
+
+<style>
+body { margin:0; font-family: 'Segoe UI'; background:#eef2f7 }
+header { background:#111827; color:#fff; padding:20px }
+nav a { color:#9ca3af; margin-right:20px; cursor:pointer }
+nav a.active { color:#fff; font-weight:bold }
+.container { padding:20px }
+.card { background:#fff; padding:20px; border-radius:16px; margin-bottom:20px; box-shadow:0 10px 25px rgba(0,0,0,0.05) }
+input, select, button { width:100%; padding:12px; margin-top:10px; border-radius:8px; border:1px solid #ddd }
+button { background:#2563eb; color:#fff; border:none; font-weight:bold }
+button:hover { opacity:0.9 }
+.hidden { display:none }
+.grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(250px,1fr)); gap:20px }
+.kpi { font-size:24px; font-weight:bold }
+.small { color:#6b7280 }
+</style>
+</head>
+<body>
+
+<header>
+<h1>🦷 Clínica Sorriso Perfeito</h1>
+<nav>
+<a onclick="showPage('home', this)" class="active">Dashboard</a>
+<a onclick="showPage('agendamento', this)">Agendamento</a>
+<a onclick="showPage('pacientes', this)">Pacientes</a>
+</nav>
+</header>
+
+<div class="container">
+
+<!-- DASHBOARD -->
+<div id="home" class="page">
+<div class="grid">
+<div class="card">
+<div class="small">Total de Pacientes</div>
+<div class="kpi" id="totalPacientes"></div>
+</div>
+<div class="card">
+<div class="small">Consultas</div>
+<div class="kpi" id="totalConsultas"></div>
+</div>
+<div class="card">
+<div class="small">Hoje</div>
+<div class="kpi" id="consultasHoje"></div>
+</div>
+</div>
+
+<div class="card">
+<h3>Próximas Consultas</h3>
+<ul id="listaProximas"></ul>
+</div>
+</div>
+
+<!-- AGENDAMENTO -->
+<div id="agendamento" class="page hidden">
+<div class="card">
+<h2>Agendar Consulta</h2>
+<input id="nome" placeholder="Nome">
+<input type="date" id="data">
+<input type="time" id="hora">
+<select id="procedimento">
+<option>Limpeza</option>
+<option>Canal</option>
+<option>Ortodontia</option>
+</select>
+<button onclick="agendar()">Agendar</button>
+</div>
+
+<div class="card">
+<h3>Consultas</h3>
+<ul id="listaAgendamentos"></ul>
+</div>
+</div>
+
+<!-- PACIENTES -->
+<div id="pacientes" class="page hidden">
+<div class="card">
+<h2>Novo Paciente</h2>
+<input id="pacienteNome" placeholder="Nome">
+<input id="pacienteCPF" placeholder="CPF">
+<button onclick="cadastrarPaciente()">Cadastrar</button>
+</div>
+
+<div class="card">
+<h3>Lista</h3>
+<ul id="listaPacientes"></ul>
+</div>
+</div>
+
+</div>
+
+<script>
+let agendamentos = JSON.parse(localStorage.getItem('ag')) || [];
+let pacientes = JSON.parse(localStorage.getItem('pac')) || [];
+
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+  document.querySelectorAll('nav a').forEach(a=>a.classList.remove('active'));
+  if(el) el.classList.add('active');
+}
+
+function salvar(){
+  localStorage.setItem('ag', JSON.stringify(agendamentos));
+  localStorage.setItem('pac', JSON.stringify(pacientes));
+}
+
+function agendar(){
+  let nome = nomeInput().value;
+  let data = dataInput().value;
+  let hora = horaInput().value;
+
+  if(!nome || !data || !hora) return alert('Preencha tudo');
+
+  let conflito = agendamentos.find(a => a.data===data && a.hora===hora);
+  if(conflito) return alert('Horário ocupado');
+
+  agendamentos.push({nome,data,hora});
+  salvar();
+  render();
+}
+
+function cadastrarPaciente(){
+  let nome = document.getElementById('pacienteNome').value;
+  let cpf = document.getElementById('pacienteCPF').value;
+
+  if(!nome || !cpf) return alert('Preencha tudo');
+
+  pacientes.push({nome,cpf});
+  salvar();
+  render();
+}
+
+function render(){
+  renderAg();
+  renderPac();
+  dashboard();
+}
+
+function renderAg(){
+  let ul = document.getElementById('listaAgendamentos');
+  ul.innerHTML='';
+
+  agendamentos.forEach((a,i)=>{
+    let li = document.createElement('li');
+    li.innerHTML = `${a.nome} - ${a.data} ${a.hora} <button onclick="delAg(${i})">X</button>`;
+    ul.appendChild(li);
+  });
+}
+
+function renderPac(){
+  let ul = document.getElementById('listaPacientes');
+  ul.innerHTML='';
+
+  pacientes.forEach((p,i)=>{
+    let li = document.createElement('li');
+    li.innerHTML = `${p.nome} - ${p.cpf} <button onclick="delPac(${i})">X</button>`;
+    ul.appendChild(li);
+  });
+}
+
+function dashboard(){
+  document.getElementById('totalPacientes').innerText = pacientes.length;
+  document.getElementById('totalConsultas').innerText = agendamentos.length;
+
+  let hoje = new Date().toISOString().split('T')[0];
+  let hojeCount = agendamentos.filter(a=>a.data===hoje).length;
+  document.getElementById('consultasHoje').innerText = hojeCount;
+
+  let lista = document.getElementById('listaProximas');
+  lista.innerHTML='';
+
+  agendamentos.slice(-5).forEach(a=>{
+    let li=document.createElement('li');
+    li.textContent=`${a.nome} - ${a.data} ${a.hora}`;
+    lista.appendChild(li);
+  });
+}
+
+function delAg(i){ agendamentos.splice(i,1); salvar(); render(); }
+function delPac(i){ pacientes.splice(i,1); salvar(); render(); }
+
+function nomeInput(){ return document.getElementById('nome') }
+function dataInput(){ return document.getElementById('data') }
+function horaInput(){ return document.getElementById('hora') }
+
+render();
+</script>
+
+</body>
+</html>
