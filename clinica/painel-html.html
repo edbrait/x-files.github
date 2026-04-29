@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Clínica Sorriso Perfeito</title>
+
+<style>
+body {
+  margin:0;
+  font-family:'Segoe UI';
+  background:#eef2f7;
+  display:flex;
+}
+
+/* SIDEBAR */
+.sidebar {
+  width:220px;
+  background:#111827;
+  color:#fff;
+  padding:20px;
+  height:100vh;
+}
+
+.sidebar button {
+  width:100%;
+  margin-bottom:10px;
+  background:none;
+  color:#9ca3af;
+  border:none;
+  padding:10px;
+  cursor:pointer;
+  text-align:left;
+}
+
+.sidebar button.active {
+  background:#1f2937;
+  color:#fff;
+  border-radius:8px;
+}
+
+/* MAIN */
+.main {
+  flex:1;
+  padding:30px;
+}
+
+/* CARD */
+.card {
+  background:#fff;
+  padding:25px;
+  border-radius:16px;
+  margin-bottom:20px;
+}
+
+/* GRID */
+.grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:20px;
+}
+
+/* INPUT */
+input, select {
+  width:100%;
+  padding:12px;
+  margin-top:12px;
+  border-radius:8px;
+  border:1px solid #ddd;
+}
+
+/* LABEL */
+label {
+  font-weight:bold;
+  margin-top:15px;
+  display:block;
+}
+
+/* BUTTON */
+button.primary {
+  background:#2563eb;
+  color:#fff;
+  border:none;
+  padding:12px;
+  margin-top:15px;
+  border-radius:8px;
+  cursor:pointer;
+}
+
+button.danger {
+  background:transparent;
+  color:red;
+  border:none;
+  cursor:pointer;
+  margin-left:10px;
+}
+
+/* LIST */
+ul { list-style:none; padding:0 }
+li {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:12px;
+  border-bottom:1px solid #eee;
+}
+
+/* TOAST */
+.toast {
+  position:fixed;
+  bottom:20px;
+  right:20px;
+  background:#111;
+  color:#fff;
+  padding:12px;
+  border-radius:8px;
+  opacity:0;
+}
+.toast.show { opacity:1 }
+
+/* LOGIN */
+#loginScreen {
+  position:fixed;
+  width:100%;
+  height:100%;
+  background:#111827;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+
+.login-box {
+  background:#fff;
+  padding:30px;
+  border-radius:16px;
+  width:320px;
+  text-align:center;
+}
+
+small { color:#6b7280; }
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-box">
+    <h2>🦷 Clínica Sorriso Perfeito</h2>
+    <input id="user" placeholder="Usuário">
+    <input id="pass" type="password" placeholder="Senha">
+    <button class="primary" onclick="login()">Entrar</button>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <button onclick="trocar('dashboard',this)" class="active">Dashboard</button>
+  <button onclick="trocar('pacientes',this)">Pacientes</button>
+  <button onclick="trocar('agenda',this)">Agendamento</button>
+  <button onclick="trocar('consultorios',this)">Consultórios</button>
+  <button onclick="logout()">Sair</button>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+<h2 id="titulo">Dashboard</h2>
+
+<div id="dashboard">
+  <div class="card">
+    <button class="primary" onclick="abrirPainel()">Abrir Painel de Chamada</button>
+  </div>
+</div>
+
+<!-- PACIENTES -->
+<div id="pacientes" style="display:none;">
+  <div class="card">
+    <h3>Novo Paciente</h3>
+
+    <label>Nome completo</label>
+    <input id="nome" placeholder="Ex: João da Silva">
+
+    <label>CPF</label>
+    <input id="cpf" placeholder="Somente números" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+
+    <button class="primary" onclick="addPaciente()">Cadastrar</button>
+  </div>
+</div>
+
+<!-- AGENDA -->
+<div id="agenda" style="display:none;">
+  <div class="grid">
+
+    <div class="card">
+      <h3>Agendar Consulta</h3>
+
+      <select id="pacienteSelect"></select>
+      <select id="consultorioSelect"></select>
+
+      <input type="date" id="data">
+      <input type="time" id="hora">
+
+      <button class="primary" onclick="agendar()">Agendar</button>
+    </div>
+
+    <div class="card">
+      <h3>Consultas</h3>
+      <ul id="lista"></ul>
+    </div>
+
+  </div>
+</div>
+
+<!-- CONSULTORIOS -->
+<div id="consultorios" style="display:none;">
+  <div class="card">
+    <h3>Novo Consultório</h3>
+
+    <label>Médico</label>
+    <input id="medicoNome">
+
+    <label>Sala</label>
+    <input id="salaNome" placeholder="Ex: Sala 1">
+
+    <button class="primary" onclick="addConsultorio()">Cadastrar</button>
+  </div>
+
+  <div class="card">
+    <h3>Lista</h3>
+    <ul id="listaConsultorios"></ul>
+  </div>
+</div>
+
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+
+/* LOGIN */
+function login(){
+  if(user.value==="admin" && pass.value==="admin"){
+    loginScreen.style.display='none';
+    localStorage.setItem('logado',true);
+  } else toast("Login inválido");
+}
+
+if(localStorage.getItem('logado')) loginScreen.style.display='none';
+
+function logout(){
+  localStorage.clear();
+  location.reload();
+}
+
+/* TOAST */
+function toast(msg){
+  let t=document.getElementById('toast');
+  t.innerText=msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2000);
+}
+
+/* NAV */
+function trocar(tela,btn){
+  document.querySelectorAll('.sidebar button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+
+  ['dashboard','pacientes','agenda','consultorios'].forEach(id=>{
+    document.getElementById(id).style.display='none';
+  });
+
+  document.getElementById(tela).style.display='block';
+  titulo.innerText=tela.charAt(0).toUpperCase()+tela.slice(1);
+}
+
+/* DADOS */
+let pacientes=JSON.parse(localStorage.getItem('p'))||[];
+let ag=JSON.parse(localStorage.getItem('a'))||[];
+let consultorios=JSON.parse(localStorage.getItem('c'))||[];
+
+function salvar(){
+  localStorage.setItem('p',JSON.stringify(pacientes));
+  localStorage.setItem('a',JSON.stringify(ag));
+  localStorage.setItem('c',JSON.stringify(consultorios));
+}
+
+/* PACIENTE */
+function addPaciente(){
+  if(!nome.value||!cpf.value) return toast("Preencha todos os campos");
+
+  if(cpf.value.length!==11) return toast("CPF inválido");
+
+  if(pacientes.find(p=>p.cpf===cpf.value))
+    return toast("CPF já cadastrado");
+
+  pacientes.push({nome:nome.value,cpf:cpf.value});
+
+  nome.value='';
+  cpf.value='';
+
+  salvar(); carregar();
+  toast("Paciente cadastrado com sucesso");
+}
+
+/* CONSULTORIO */
+function addConsultorio(){
+  if(!medicoNome.value||!salaNome.value) return toast("Preencha");
+
+  consultorios.push({medico:medicoNome.value,sala:salaNome.value});
+
+  medicoNome.value='';
+  salaNome.value='';
+
+  salvar(); carregar();
+  toast("Consultório cadastrado");
+}
+
+function delConsultorio(i){
+  if(!confirm("Excluir consultório?")) return;
+
+  consultorios.splice(i,1);
+  salvar(); carregar();
+  toast("Consultório removido");
+}
+
+/* AGENDAR */
+function agendar(){
+  let p=pacientes[pacienteSelect.value];
+  let c=consultorios[consultorioSelect.value];
+
+  if(!p||!c||!data.value||!hora.value) return toast("Preencha");
+
+  ag.push({
+    nome:p.nome,
+    sala:c.sala,
+    medico:c.medico,
+    data:data.value,
+    hora:hora.value
+  });
+
+  salvar(); carregar();
+  toast("Consulta agendada");
+}
+
+/* CANCELAR */
+function cancelarAg(i){
+  if(!confirm("Cancelar agendamento?")) return;
+
+  ag.splice(i,1);
+  salvar(); carregar();
+  toast("Agendamento cancelado");
+}
+
+/* VOZ INTELIGENTE */
+function falar(nome,sala){
+  let artigo = sala.toLowerCase().includes("sala") ? "à" : "ao";
+  let texto = `Paciente ${nome}, por favor dirigir-se ${artigo} ${sala}`;
+
+  let msg = new SpeechSynthesisUtterance(texto);
+  msg.lang="pt-BR";
+  msg.rate=0.9;
+
+  speechSynthesis.speak(msg);
+}
+
+/* RENDER */
+function carregar(){
+
+  pacienteSelect.innerHTML='';
+  pacientes.forEach((p,i)=>{
+    pacienteSelect.innerHTML+=`<option value="${i}">${p.nome}</option>`;
+  });
+
+  consultorioSelect.innerHTML='';
+  consultorios.forEach((c,i)=>{
+    consultorioSelect.innerHTML+=`<option value="${i}">${c.sala} - ${c.medico}</option>`;
+  });
+
+  lista.innerHTML='';
+  ag.forEach((a,i)=>{
+    lista.innerHTML+=`
+    <li>
+      <div>
+        <strong>${a.nome}</strong><br>
+        <small>${a.data} ${a.hora} • ${a.sala}</small>
+      </div>
+      <div>
+        <button onclick="chamar('${a.nome}','${a.sala}')">📢</button>
+        <button class="danger" onclick="cancelarAg(${i})">✖</button>
+      </div>
+    </li>`;
+  });
+
+  listaConsultorios.innerHTML='';
+  consultorios.forEach((c,i)=>{
+    listaConsultorios.innerHTML+=`
+    <li>
+      ${c.sala} - ${c.medico}
+      <button class="danger" onclick="delConsultorio(${i})">✖</button>
+    </li>`;
+  });
+}
+
+/* PAINEL */
+let win=null;
+
+function abrirPainel(){
+  win=window.open('','Painel');
+  win.document.body.innerHTML=`
+  <div style="display:flex;flex-direction:column;justify-content:center;align-items:center;height:100vh;background:black;color:white;">
+  <h2>CHAMANDO</h2>
+  <h1 id="nome" style="font-size:60px"></h1>
+  <h2 id="sala"></h2>
+  </div>`;
+}
+
+function chamar(nome,sala){
+  if(!win||win.closed) return toast("Abra o painel");
+
+  win.document.getElementById('nome').innerText=nome;
+  win.document.getElementById('sala').innerText=sala;
+
+  falar(nome,sala);
+}
+
+/* INIT */
+carregar();
+
+</script>
+
+</body>
+</html>
